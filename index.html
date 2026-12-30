@@ -92,7 +92,7 @@ dialog{width:100vw;max-width:none;height:100%;max-height:none;margin:0;border-ra
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <main><section class="edit">
-<div class="top"><h1>스케줄 공지 <small>v8.1</small></h1><span><button data-open="models">명단·태그 편집</button></span></div>
+<div class="top"><h1>스케줄 공지 <small>v8.2</small></h1><span><button data-open="models">명단·태그 편집</button></span></div>
 <div class="date"><button id="prev" aria-label="전날">←</button><input type="date" id="date" aria-label="날짜"><button id="next" aria-label="다음 날">→</button><button id="today">오늘</button></div>
 <div id="net" role="status" hidden><span></span><button id="retry">다시 연결</button></div><p id="status" role="status"></p><details id="warn" hidden><summary></summary><ul></ul></details><div class="add" id="add"></div><div id="ed"></div>
 </section>
@@ -496,7 +496,7 @@ const give=async F=>{try{await navigator.share({files:F});ready=null;$('msg').te
 const file=async(b,n)=>{if(WEB){dl??=await Promise.race([window.claude?.use?.('downloads'),new Promise(r=>setTimeout(r,4000))]);if(!dl)throw{code:'unavailable'};return dl.save({filename:n,data:b})}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 const blob=(t,n=0)=>new Promise(r=>cvs[n].toBlob(r,t,.95)),LN={ko:'직원용',en:'모델용',both:'통합'};
 /* 파일 이름: 날짜+요일. 직원용 스케쥴, 모델용 Schedule */
-const fileDate=l=>{const d=parse(date),k=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일 스케쥴`,e=d.toLocaleString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})+' Schedule';return l==='ko'?k:l==='en'?e:k+' Schedule'};
+const fileDate=l=>{const d=parse(date),k=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일 스케쥴`,e=d.toLocaleString('en-US',{month:'long',day:'numeric',year:'numeric'})+', '+d.toLocaleString('en-US',{weekday:'long'})+' Schedule';return l==='ko'?k:l==='en'?e:k+' Schedule'};
 $('copy').onclick=()=>copy(0);
 async function copy(n){try{await Promise.race([navigator.clipboard.write([new ClipboardItem({'image/png':blob('image/png',n)})]),new Promise((_,n)=>setTimeout(n,4000))]);$('msg').textContent='복사했습니다. 대화창에 붙여넣으세요.'}catch{$('msg').textContent='이 브라우저에서는 복사할 수 없습니다. PNG로 저장하세요.'}}
 async function restore(f){let o=JSON.parse(await f.text());if(o['config/main'])o=migrate(o);if(!o.lists?.models||!o.cards?.cards||!o.days)throw 0;if(!Object.keys(o.days).every(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Array.isArray(o.days[d].items)))throw 0;wr('lists',o.lists);wr('cards',o.cards);if(o.view)wr('view',o.view);for(const d in o.days)wr('day:'+d,o.days[d]);if(!WEB)return location.reload();for(const k of Object.keys(mem))delete mem[k];$('dlg').close();begin()}
