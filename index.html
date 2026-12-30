@@ -71,17 +71,24 @@ textarea{min-height:130px;resize:vertical;margin-bottom:12px}
 .edit{padding:14px 14px 120px}.out{padding:14px 14px 120px;min-height:100vh}h1{font-size:20px}.date{margin:10px 0 2px}.date button{padding:0 13px}.date input,.date button{min-height:48px!important}
 #bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:5;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}.web #bar{padding-right:84px}
 #bar button{min-height:52px;font-size:17px;font-weight:700}#bar [aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.add{position:static;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px 0 14px}.add button{min-height:54px;padding:0 2px;font-size:15px}
-.sec>header{padding:2px 4px}.sec>header button{min-height:48px;font-size:16px}
-.item{display:block;position:relative;margin-top:12px;border-radius:10px}.item>i{flex-direction:row;justify-content:flex-start;gap:6px;min-height:46px;padding:0 14px;border-radius:9px 9px 0 0;font-size:16px}.item>i::after{content:"번";order:0;margin-left:-5px}.item>i small{order:1;font-size:14px;margin:0 0 0 6px}
-.item>.bd{padding:10px;position:static}.item>.bd>.ln>:is([data-del],[data-delmove]){position:absolute;top:1px;right:4px;min-height:44px;border:0;background:none;font-size:18px;color:var(--c)}
-.item .ln,.sec>.bd>.ln{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;gap:8px;align-items:stretch}
-.item .ln>.c,[data-sec] .st .ln>.c{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:1px 4px;min-height:60px;padding:6px 12px;border-radius:8px}
-.item .ln>.c>span,[data-sec] .st .ln>.c>span{grid-column:1/-1;font-size:13px;line-height:1.35;white-space:nowrap}.item .ln>.c input,[data-sec] .st .ln>.c input{grid-column:1/-1;min-height:28px;font-size:17px!important;font-weight:700}.item .ln>.c b,[data-sec] .st .ln>.c b{font-size:17px;line-height:28px;min-height:28px}
-.item .ln>:is([data-pk=models],[data-pk=cats],[data-pk=who],[data-pk=spot],[data-pk=card],.ck,.c:has([data-k=noteEn],[data-k=noteKo],[data-k=title],[data-k=note])),.sec>.bd>.ln>.c{grid-column:1/-1}
-.item .ln>.sm{min-height:60px;font-size:15px;border-radius:8px}.sts>.sm{width:100%;min-height:50px;font-size:15px;margin-top:8px;border-style:dashed}
-.st{padding-left:0!important;border-left:0;margin-top:0}.st+.st{margin-top:14px;padding-top:12px;border-top:2px solid var(--t)}[data-sec] .st .ln>.no{grid-column:1/-1;width:auto;font-size:15px;text-align:left}.no::after{content:"번째"}.item .st .ln>[data-delstop]{position:absolute;top:0;right:0;min-height:36px;padding:0 12px;border:0;background:none;font-size:17px;color:var(--c)}.st+.st .ln>[data-delstop]{top:8px}[data-sec] .st .ln>.no{min-height:32px;line-height:32px}.item .st .ln>[data-delstop]:disabled{display:none}
-.sts{margin-bottom:10px}.sum{white-space:normal}.sub{font-size:16px;margin:14px 2px -6px}
+.add{position:static;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px 0 10px}.add button{min-height:44px;padding:0 2px;font-size:14.5px;line-height:1.2}
+.sec{margin-bottom:12px}.sec>header{padding:0 4px}.sec>header button{min-height:42px;font-size:16px}
+.item{display:block;position:relative;margin-top:10px;border-radius:9px}.item>i{flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;min-height:36px;padding:0 12px;border-radius:8px 8px 0 0;font-size:15px}.item>i::after{content:"번";order:0;margin-left:-5px}.item>i small{order:1;font-size:13px;margin:0 0 0 6px}
+.item>.bd{padding:7px;position:static}.item>.bd>.ln>:is([data-del],[data-delmove]){position:absolute;top:0;right:0;min-height:36px;width:48px;padding:0;border:0;background:none;font-size:17px;color:var(--c)}
+/* 시간 칸은 00:00 너비, 그 옆에 모델. 짧은 값은 한 줄에 모은다 */
+.item .ln,.sec>.bd>.ln{display:flex;flex-wrap:wrap;gap:5px!important;align-items:stretch!important}
+.item .ln>.c,[data-sec] .st .ln>.c,.sec>.bd>.ln>.c{--w:0px;flex:1 1 var(--b,56px)!important;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:0 3px;min-height:48px;padding:3px 8px;border-radius:7px}
+.item .ln>.c>span,[data-sec] .st .ln>.c>span{grid-column:1/-1;font-size:11.5px;line-height:1.35;white-space:nowrap;overflow:hidden}.item .ln>.c input,[data-sec] .st .ln>.c input{grid-column:1/-1;min-height:24px;font-size:16px!important;font-weight:700}.item .ln>.c b,[data-sec] .st .ln>.c b{font-size:16px;line-height:24px;min-height:24px}
+.item .ln>.c[data-pk=models] b,.item .ln>.c[data-pk=who] b{white-space:normal;line-height:21px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.item .ln>.c:is([data-pk=ride],[data-pk=staff],[data-pk=type],[data-pk=driver],[data-pk=sub],[data-pk=dir])>em{display:none}
+.item .ln>.c:has(>[data-time]){flex:0 0 64px!important;padding:3px 7px}.item .ln>.c[data-pk=models]{--b:calc(100% - 69px)}.item .ln:has([data-delstop]:enabled)>.c[data-pk=models]{--b:calc(100% - 112px)}
+.item .ln>.c:is([data-pk=card],[data-pk=to]){--b:40%}.sec>.bd>.ln>.c{display:flex!important;min-height:42px}.item .ln>.c[data-pk=cats],.item .ln>.c:has([data-k=noteEn],[data-k=noteKo],[data-k=title],[data-k=note]){--b:100%}.item .bd>.ln>.c[data-pk=cats]{--b:calc(100% - 112px)}.item .bd>.ln>.c[data-pk=spot]{--b:calc(100% - 66px)}.item .ln>.c[data-pk=who]{--b:calc(100% - 180px)}.item .ln>.c[data-pk=sub]{--b:84px}
+.item .ln>.sm{flex:0 0 58px;min-height:48px;padding:0 4px;font-size:14px;border-radius:7px;line-height:1.25}.item .ln>.sm.add1{flex:1 1 56px;font-size:12.5px;white-space:normal}.item .ln>.ck{flex:1 1 calc(100% - 66px)!important;min-height:44px;border-radius:7px}.item .pan>.ln>.ck{--b:100%}
+[data-sec=snap] .item>.bd{display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:5px}[data-sec=snap] .bd>*,[data-sec=snap] .st{grid-column:1/-1;margin:0}[data-sec=snap] .sts{display:contents}[data-sec=snap] .sts>.sm{grid-column:1;margin:0;min-height:44px}[data-sec=snap] .bd>.ln{grid-column:2}[data-sec=snap] .bd>.ln>.sm{flex:1;min-height:44px}
+.sts{counter-reset:st;margin-bottom:5px}.sts>.sm{width:100%;min-height:40px;font-size:14px;margin-top:5px;border-style:dashed}
+.st{counter-increment:st;padding-left:0!important;border-left:0;margin-top:0}.st+.st{margin-top:7px!important;padding-top:7px;border-top:1px solid color-mix(in srgb,var(--c) 30%,var(--bg))}[data-sec] .st .ln>.no{display:none}.sts:has(.st+.st) .c:has(>[data-k=time])>span::before{content:counter(st) " ";font-weight:700;color:var(--c)}
+.st .ln>*{order:4}.st .ln>.c:has(>[data-k=pickup]){order:3}[data-sec=travel] .bd>.ln>.c:has(>[data-k=pickup]){order:-1}.st .ln>.c:has(>[data-k=time]){order:0}.st .ln>[data-pk=models]{order:1}.item .st .ln>[data-delstop]{order:2;flex:0 0 38px;padding:0;border:0;background:none;font-size:16px;color:var(--c)}.item .st .ln>[data-delstop]:disabled{display:none}
+.sum{white-space:normal;margin-top:4px}.sub{font-size:15px;margin:12px 2px -5px}
 .pop{position:fixed!important;left:0!important;right:0;top:auto!important;bottom:0;z-index:9;width:auto;max-width:none!important;max-height:72vh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:16px 16px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0004}
 .pop::before{content:attr(data-t);display:block;font-size:18px;font-weight:700;margin-bottom:12px}.pop .chips button{min-height:46px;font-size:17px;padding:0 16px}.pop .chips{gap:4px 8px}.pop .end{position:sticky;bottom:-20px;margin:12px -16px -20px;padding:10px 16px 20px;background:var(--bg)}.pop .end button{flex:1;min-height:52px;font-size:17px;background:var(--c);color:var(--bg);border-color:var(--c)}.pop .ck{min-height:48px;font-size:16px}.pop .c input{font-size:17px;min-height:44px}
 body:has(.pop) #shade{display:block;position:fixed;inset:0;z-index:8;background:#0007;cursor:pointer}
@@ -92,7 +99,7 @@ dialog{width:100vw;max-width:none;height:100%;max-height:none;margin:0;border-ra
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <main><section class="edit">
-<div class="top"><h1>스케줄 공지 <small>v8.2</small></h1><span><button data-open="models">명단·태그 편집</button></span></div>
+<div class="top"><h1>스케줄 공지 <small>v8.3</small></h1><span><button data-open="models">명단·태그 편집</button></span></div>
 <div class="date"><button id="prev" aria-label="전날">←</button><input type="date" id="date" aria-label="날짜"><button id="next" aria-label="다음 날">→</button><button id="today">오늘</button></div>
 <div id="net" role="status" hidden><span></span><button id="retry">다시 연결</button></div><p id="status" role="status"></p><details id="warn" hidden><summary></summary><ul></ul></details><div class="add" id="add"></div><div id="ed"></div>
 </section>
