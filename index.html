@@ -65,7 +65,7 @@ dialog h2{margin:0;font-size:22px}#dt{display:flex;flex-wrap:wrap;gap:6px;margin
 .hint{font-size:14px;color:var(--mute);margin:0 0 10px}
 textarea{min-height:130px;resize:vertical;margin-bottom:12px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 10px 8px 18px;display:flex;align-items:center;gap:14px;z-index:5;white-space:nowrap}#toast button{background:none;color:inherit;border-color:currentColor}
-#bar,#shade{display:none}#net{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--casting-t);color:var(--casting);font-size:14px}#net button{flex:none;min-height:38px;font-weight:700}
+#bar,#shade{display:none}#net{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--casting-t);color:var(--casting);font-size:14px}#gq{margin-top:10px}.qr{width:min(100%,300px);height:auto;display:block}#db h3{font-size:16px;margin:22px 0 4px}.gok{font-weight:700}#net button{flex:none;min-height:38px;font-weight:700}
 /* 폰: 입력과 공지를 아래 탭으로 나누고, 칸은 두 열, 고르기 목록은 아래에서 올라온다 */
 @media(max-width:860px){main{display:block}.stick{position:static;max-height:none;overflow:visible;padding:0}body:not(.po) .out,body.po .edit{display:none}
 .edit{padding:14px 14px 120px}.out{padding:14px 14px 120px;min-height:100vh}h1{font-size:20px}.date{margin:10px 0 2px}.date button{padding:0 13px}.date input,.date button{min-height:48px!important}
@@ -99,7 +99,7 @@ dialog{width:100vw;max-width:none;height:100%;max-height:none;margin:0;border-ra
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <main><section class="edit">
-<div class="top"><h1>스케줄 공지 <small>v8.4</small></h1><span><button data-open="models">명단·태그 편집</button></span></div>
+<div class="top"><h1>스케줄 공지 <small>v9.0</small></h1><span><button data-open="models">명단·태그 편집</button></span></div>
 <div class="date"><button id="prev" aria-label="전날">←</button><input type="date" id="date" aria-label="날짜"><button id="next" aria-label="다음 날">→</button><button id="today">오늘</button></div>
 <div id="net" role="status" hidden><span></span><button id="retry">다시 연결</button></div><p id="status" role="status"></p><details id="warn" hidden><summary></summary><ul></ul></details><div class="add" id="add"></div><div id="ed"></div>
 </section>
@@ -160,7 +160,92 @@ if(WEB){for(const t of['input','pointerdown','keydown'])addEventListener(t,()=>l
 const clone=o=>JSON.parse(JSON.stringify(o));
 const rd=k=>{try{return JSON.parse(localStorage.getItem(P+k))}catch{return null}};
 const say=t=>$('status').textContent=t;
-const wr=(k,v)=>{try{localStorage.setItem(P+k,JSON.stringify(v));say(!WEB?'저장됨':!live?'이 기기에 저장됨':pend.size||busy.size?'저장 중':'저장됨');return true}catch{say('이 브라우저에 저장할 수 없습니다. 창을 닫으면 입력이 사라집니다.');return false}};
+const wr=(k,v)=>{try{const s=JSON.stringify(v),nw=localStorage.getItem(P+k)!==s;localStorage.setItem(P+k,s);say(!WEB?'저장됨':!live?'이 기기에 저장됨':pend.size||busy.size?'저장 중':'저장됨');if(nw&&!WEB)mark(k);return true}catch{say('이 브라우저에 저장할 수 없습니다. 창을 닫으면 입력이 사라집니다.');return false}};
+/* ---------- 기기 공유: 일정을 GitHub 비공개 저장소에 두고 기기끼리 맞춘다 ----------
+   날짜마다 파일 하나. 연결 키는 이 브라우저에만 저장한다. 키가 없으면 예전처럼 이 기기에만 저장 */
+const GX='sched3g:',API='https://api.github.com/repos/icedmin/mdi-schedule-data',SITE='https://icedmin.github.io/mdi-schedule/';
+const J=v=>{try{return JSON.parse(v)}catch{return null}},S=JSON.stringify,gg=(k,d)=>{try{return J(real.getItem(GX+k))??d}catch{return d}},gs=(k,v)=>{try{v==null?real.removeItem(GX+k):real.setItem(GX+k,S(v))}catch{}};
+const synk=k=>/^(lists|cards|(day|prev):\d{4}-\d\d-\d\d)$/.test(k),gPath=k=>k.replace(':','/')+'.json',gKeyOf=p=>{const m=/^(.+)\.json$/.exec(p),k=m&&m[1].replace('/',':');return k&&synk(k)?k:null};
+const raw=k=>real.getItem(P+k),locals=()=>{const a=[];for(let i=0;i<real.length;i++){const k=real.key(i);if(k.startsWith(P)&&synk(k.slice(P.length)))a.push(k.slice(P.length))}return a};
+let gKey=WEB?null:gg('key'),gBusy=false,gAgain=false,gT=0,gErr='';const gBlob=new Map();
+const gSoon=(ms=3000)=>{clearTimeout(gT);gT=setTimeout(gSync,ms)};
+function mark(k){if(!gKey||!synk(k))return;const d=gg('dirty',{});d[k]=Date.now();gs('dirty',d);say('이 기기에 저장됨, 공유 중');gSoon()}
+async function gCall(u,o={}){const r=await fetch(API+u,{cache:'no-store',method:o.body?'PUT':'GET',body:o.body&&S(o.body),headers:{Authorization:'Bearer '+gKey,Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json',...(o.body?{'Content-Type':'application/json'}:{})}});
+ if(!r.ok)throw Object.assign(Error('HTTP '+r.status),{st:r.status,lim:r.headers.get('x-ratelimit-remaining')==='0',put:!!o.body});return o.raw?r.text():r.json()}
+const b64=t=>{let s='';for(const c of new TextEncoder().encode(t))s+=String.fromCharCode(c);return btoa(s)};
+/* 같은 명단을 두 기기에서 고쳤을 때: 마지막으로 맞춘 내용(o)과 비교해 양쪽 변경을 모두 살린다 */
+function m3(o,a,b){const r={...b};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){const O=o?.[k],A=a[k],B=b[k];if(S(A)===S(B)||S(A)===S(O)){r[k]=B;continue}if(S(B)===S(O)||B===undefined){r[k]=A;continue}
+  if(Array.isArray(A)&&Array.isArray(B)&&(A[0]??B[0])?.id){const om=new Map((O||[]).map(x=>[x.id,x])),am=new Map(A.map(x=>[x.id,x])),bm=new Set(B.map(x=>x.id));
+   r[k]=[...B.filter(x=>am.has(x.id)||!om.has(x.id)).map(x=>{const m=am.get(x.id),p=om.get(x.id);return m&&p&&S(m)!==S(p)?m:x}),...A.filter(x=>!bm.has(x.id)&&!om.has(x.id))]}
+  else r[k]=A}return r}
+/* 처음 연결: 공유 명단을 기준으로 삼고, 이 기기 일정은 같은 이름의 모델·직원으로 이어 붙인다 */
+function adopt(got){const l=J(raw('lists')),t=J(got.lists),map=[],DEF=id=>/my9h05z/.test(id),c=J(raw('cards')),tc=J(got.cards)||{cards:[],moves:[]};if(!l||!t)return;
+ const used=locals().filter(k=>k.includes(':')).map(raw).join(),nm0=(g,x)=>g==='models'?x.name:g==='cats'?x.en:(x.ko||'')+'|'+(x.en||'');
+ for(const g of['models','staff','rides','cats','airports','drops']){t[g]??=[];for(const x of l[g]||[]){const y=t[g].find(y=>y.id===x.id)||t[g].find(y=>nm0(g,y)===nm0(g,x));if(y){if(y.id!==x.id)map.push([x.id,y.id])}else if(!DEF(x.id)||used.includes('"'+x.id+'"'))t[g].push(x)}}
+ for(const x of c?.cards||[]){const y=tc.cards.find(y=>y.id===x.id)||tc.cards.find(y=>y.no===x.no);if(y){if(y.id!==x.id)map.push([x.id,y.id])}else if(!DEF(x.id))tc.cards.push(x)}
+ const sw=s=>{for(const[a,b]of map)s=s.replaceAll('"'+a+'"','"'+b+'"');return s};
+ for(const m of J(sw(S(c?.moves||[]))))if(!DEF(m.id)&&!tc.moves.some(y=>y.id===m.id||y.date===m.date&&y.card===m.card&&y.to===m.to))tc.moves.push(m);
+ tc.cards=J(sw(S(tc.cards)));for(const k of locals())if(k.includes(':'))real.setItem(P+k,sw(raw(k)));
+ for(const k in mem)delete mem[k];real.setItem(P+'lists',S(t));real.setItem(P+'cards',S(tc))}
+const gCore=d=>S({i:d?.items||[],j:d?.items?.length?d.jobNotes:0,s:d?.items?.length?d.snapNotes:0});
+/* 입력하는 중에는 화면을 바꾸지 않는다 */
+function calm(){if($('dlg').open||pop||Date.now()-lastIn<2500)return false;const a=document.activeElement;if($('ed').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'){if(Date.now()-lastIn>15000)a.blur();return false}return true}
+async function gSync(force){if(!gKey)return;if(gBusy){gAgain=true;return}gBusy=true;clearTimeout(gT);let again=0;
+ try{const run=async()=>{again=await gRun(force===true)};navigator.locks?.request?await navigator.locks.request('sched3g',run):await run();if(gErr){gErr='';net('')}if(!again){gs('last',Date.now());if(!Object.keys(gg('dirty',{})).length)say('저장됨, 다른 기기와 공유됨')}}
+ catch(e){const n=e.st;if(n===409||n===422)again=2000;else{gErr=n===401?'연결 키가 지워졌거나 바뀌었습니다. 명단·태그 편집의 "기기 공유"에서 새 키를 넣으세요. 입력은 이 기기에 저장됩니다.':n===403&&e.lim?'잠시 요청이 많아 공유를 쉬고 있습니다. 자동으로 다시 시도합니다.':n===403&&e.put?'이 키는 보기만 할 수 있습니다. 고친 내용은 이 기기에만 저장됩니다.':n===403||n===404?'이 키로는 공유 저장소를 열 수 없습니다. 키를 만들 때 고른 저장소와 권한을 확인하세요.':'인터넷에 연결되면 다른 기기에도 반영합니다. 입력은 이 기기에 저장되었습니다.';net(gErr);say('이 기기에 저장됨');if(force===true)throw e}}
+ finally{gBusy=false;if(again||gAgain){gAgain=false;gSoon(again||500)}}}
+async function gRun(force){const T=await gCall('/git/trees/main?recursive=1'),R={};for(const f of T.tree)if(f.type==='blob'){const k=gKeyOf(f.path);if(k)R[k]=f.sha}
+ const base=gg('base',{}),was=gg('was',{}),got={};
+ /* 방금 올린 직후에는 옛 목록이 올 수 있다(was) */
+ for(const k in R)if(R[k]!==base[k]&&R[k]!==was[k]){if(!gBlob.has(R[k]))gBlob.set(R[k],await gCall('/git/blobs/'+R[k],{raw:1}));if(J(gBlob.get(R[k])))got[k]=gBlob.get(R[k])}
+ const first=!gg('on',0);if(Object.keys(got).length&&!force&&!calm())return 4000;
+ /* 여기부터 화면 반영까지는 끊기지 않는다 */
+ const dirty=gg('dirty',{}),txt=gg('txt',{}),oldN=clone({jobNotes:L.jobNotes,snapNotes:L.snapNotes}),now=Date.now();let ch=false;const both=[];
+ if(first){if(got.lists){adopt(got);ch=true;for(const k of['lists','cards'])if(got[k]){base[k]=R[k];txt[k]=got[k];raw(k)===got[k]?delete dirty[k]:dirty[k]=now;delete got[k]}}for(const k of locals())if(!base[k])dirty[k]=now}
+ const pv=d=>J(raw('prev:'+d))||[],put=(k,v)=>{if(raw(k)!==v){real.setItem(P+k,v);ch=true}};
+ for(const k of Object.keys(got).sort((a,b)=>b.startsWith('prev:')-a.startsWith('prev:'))){const mine=raw(k),th=got[k];let out=th;
+  if(mine!=null&&mine!==th&&dirty[k]){const a=J(mine),b=J(th),d=k.split(':')[1];
+   if(k.startsWith('day:')){if(gCore(a)!==gCore(b)){const win=(a.at||0)>(b.at||0)?a:b,lose=win===a?b:a;out=win===a?mine:th;if(lose.items?.length){put('prev:'+d,S([lose,...pv(d)].slice(0,10)));dirty['prev:'+d]=now;if(win.items?.length)both.push(d)}}}
+   else if(k.startsWith('prev:')){const m=new Map();for(const v of[...a,...b])m.set(gCore(v),m.get(gCore(v))?.at>v.at?m.get(gCore(v)):v);out=S([...m.values()].sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,10))}
+   else out=S(m3(J(txt[k]),a,b))}
+  put(k,out);base[k]=R[k];delete was[k];if(k==='lists'||k==='cards')txt[k]=th;if(out===th)delete dirty[k];else dirty[k]=now;if(k.startsWith('day:'))delete mem[k.slice(4)]}
+ gs('base',base);gs('was',was);gs('txt',txt);gs('dirty',dirty);gs('on',1);
+ if(ch){reread();for(const n of['jobNotes','snapNotes'])if(S(L[n])!==S(oldN[n])){V.last[n]=L[n].filter(x=>V.last[n].includes(x)||!oldN[n].includes(x));if(!day.items.length)day[n]=[...V.last[n]]}saveV();if(blank||!day.items.length)editor()}
+ if(both.length)toast(`${both.map(d=>+d.slice(5,7)+'/'+ +d.slice(8)).join(', ')} 일정을 다른 기기에서도 고쳤습니다. 나중에 고친 것을 쓰고, 다른 것은 '불러오기'에 남겼습니다.`);
+ for(const k of Object.keys(dirty)){const v=raw(k);if(v==null){const d=gg('dirty',{});delete d[k];gs('dirty',d);continue}
+  let r;try{r=await gCall('/contents/'+gPath(k),{body:{message:k==='lists'?'명단':k==='cards'?'법인카드':k.replace('day:','일정 ').replace('prev:','이전 기록 '),content:b64(v),branch:'main',...(base[k]?{sha:base[k]}:{})}})}
+  catch(e){if(e.st===409||e.st===422){const b=gg('base',{}),w=gg('was',{});delete b[k];delete w[k];gs('base',b);gs('was',w)}throw e}
+  const b=gg('base',{}),w=gg('was',{}),t=gg('txt',{}),d=gg('dirty',{});if(b[k])w[k]=b[k];b[k]=r.content.sha;gBlob.set(b[k],v);if(k==='lists'||k==='cards')t[k]=v;if(raw(k)===v)delete d[k];gs('base',b);gs('was',w);gs('txt',t);gs('dirty',d)}
+ return Object.keys(gg('dirty',{})).length?500:0}
+async function gJoin(k){k=(k||'').trim();if(!/^[\w-]{20,200}$/.test(k))throw{st:'fmt'};const old=gKey;gKey=k;try{await gCall('/git/trees/main?recursive=1')}catch(e){gKey=old;throw e}gs('key',k);await new Promise(async r=>{while(gBusy)await new Promise(x=>setTimeout(x,100));r()});await gSync(true)}
+function gLeave(){gKey=null;for(const k of['key','on','base','was','txt','dirty','last'])gs(k);gErr='';net('');say('저장됨')}
+const gWhy=e=>e?.st==='fmt'?'키 모양이 아닙니다. GitHub에서 복사한 전체를 붙여넣으세요.':e?.st===401?'맞지 않는 키입니다. 끝까지 복사했는지 확인하세요.':e?.st===403||e?.st===404?'이 키로는 공유 저장소를 열 수 없습니다. 키를 만들 때 mdi-schedule-data를 골랐는지 확인하세요.':e?.st?'연결하지 못했습니다. ('+e.st+')':'인터넷에 연결되지 않았습니다.';
+let landed=false;
+const gTab=()=>{const at=gg('last',0),tm=at&&new Date(at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+ return!gKey?`<p class="hint">연결하면 폰과 컴퓨터가 같은 일정·명단·법인카드·준비 문구를 씁니다. 연결하지 않으면 이 기기에만 저장됩니다.</p><label class="t">연결 키<input id="gk" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label><button id="gjoin">연결</button> <button id="gpaste">복사한 키 붙여넣고 연결</button><p id="gmsg" role="status"></p>`
+ :`<p class="gok">이 기기는 연결되어 있습니다.${tm?` 마지막으로 맞춘 때 ${tm}`:''}</p>${landed?'<p class="hint">홈 화면 아이콘으로 쓰는 아이폰은 아이콘 쪽을 따로 연결해야 합니다. <b>키 복사</b>를 누르고, 홈 화면 아이콘으로 연 뒤 이 화면에서 <b>복사한 키 붙여넣고 연결</b>을 누르세요.</p><button id="gcopy">키 복사</button> ':''}<button id="gnow">지금 맞추기</button> <button id="gleave">이 기기 연결 끊기</button><p id="gmsg" role="status"></p><h3>다른 기기 연결</h3><p class="hint">그 기기용으로 만든 키를 넣으면 QR이 나옵니다. 카메라로 찍으면 연결됩니다. QR은 비밀번호와 같으니 남에게 보내지 마세요.</p><label class="t">그 기기의 연결 키<input id="gk2" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label><button id="gqr">QR 만들기</button><div id="gq"></div>`};
+async function gClick(id){const m=t=>{const e=$('gmsg');if(e)e.textContent=t};
+ if(id==='gjoin'||id==='gpaste'){let k=$('gk').value;if(id==='gpaste')try{k=await navigator.clipboard.readText()}catch{return m('붙여넣기가 막혀 있습니다. 위 칸을 길게 눌러 붙여넣은 뒤 연결을 누르세요.')}m('연결하는 중');try{await gJoin(k);dlg('share')}catch(e){m(gWhy(e))}}
+ else if(id==='gnow'){m('맞추는 중');try{await gSync(true);dlg('share')}catch(e){m(gWhy(e))}}
+ else if(id==='gleave'){gLeave();landed=false;dlg('share')}
+ else if(id==='gcopy'){try{await navigator.clipboard.writeText(gKey);m('복사했습니다.')}catch{m('복사하지 못했습니다.')}}
+ else if(id==='gqr'){const k=$('gk2').value.trim();if(!/^[\w-]{20,140}$/.test(k))return $('gq').textContent='키 모양이 아닙니다. GitHub에서 복사한 전체를 붙여넣으세요.';$('gq').innerHTML='';$('gq').append(qr(SITE+'#k='+k));$('gk2').value=''}}
+function gStart(){$('retry').onclick=()=>gSync();for(const t of['input','pointerdown','keydown'])addEventListener(t,()=>lastIn=Date.now(),true);
+ const h=/[#&]k=([\w-]{20,200})/.exec(location.hash);if(h){history.replaceState(null,'',location.pathname+location.search);landed=true;dlg('share');const e=$('gmsg');if(e)e.textContent='연결하는 중';gJoin(h[1]).then(()=>dlg('share'),x=>{dlg('share');$('gmsg').textContent=gWhy(x)})}else gSync();
+ addEventListener('online',()=>gSync());addEventListener('focus',()=>gSoon(300));document.addEventListener('visibilitychange',()=>document.hidden?Object.keys(gg('dirty',{})).length&&gSync():gSoon(300));setInterval(()=>document.hidden||gBusy||gSync(),20000)}
+/* QR (버전 8-L, 바이트 모드, 최대 192자) */
+function qr(text){const N=49,B=[...new TextEncoder().encode(text)];if(B.length>192)throw 0;const E=[],Lg=[];for(let i=0,x=1;i<255;i++){E[i]=x;Lg[x]=i;x=x*2^(x>127?285:0)}const mul=(a,b)=>a&&b?E[(Lg[a]+Lg[b])%255]:0;
+ let bits='0100'+B.length.toString(2).padStart(8,'0')+B.map(b=>b.toString(2).padStart(8,'0')).join('')+'0000';bits=bits.slice(0,194*8);while(bits.length%8)bits+='0';const D=bits.match(/.{8}/g).map(b=>parseInt(b,2));for(let i=0;D.length<194;i++)D.push(i%2?17:236);
+ let G=[1];for(let i=0;i<24;i++){const n=Array(G.length+1).fill(0);G.forEach((g,j)=>{n[j]^=g;n[j+1]^=mul(g,E[i])});G=n}const ec=d=>{const r=[...d,...Array(24).fill(0)];for(let i=0;i<d.length;i++){const f=r[i];if(f)G.forEach((g,j)=>r[i+j]^=mul(g,f))}return r.slice(d.length)};
+ const b=[D.slice(0,97),D.slice(97)],c=b.map(ec),W=[];for(let i=0;i<97;i++)W.push(b[0][i],b[1][i]);for(let i=0;i<24;i++)W.push(c[0][i],c[1][i]);const s=W.map(x=>x.toString(2).padStart(8,'0')).join('');
+ const M=Array.from({length:N},()=>Array(N).fill(null)),F=(r,q)=>{for(let y=-1;y<8;y++)for(let x=-1;x<8;x++)if(M[r+y]?.[q+x]!==undefined)M[r+y][q+x]=+(y>=0&&y<7&&x>=0&&x<7&&(y%6===0||x%6===0||y>1&&y<5&&x>1&&x<5))};F(0,0);F(0,N-7);F(N-7,0);
+ for(const y of[6,24,42])for(const x of[6,24,42])if(M[y][x]===null)for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)M[y+i][x+j]=+(Math.max(Math.abs(i),Math.abs(j))!==1);for(let i=8;i<N-8;i++){M[6][i]??=+!(i%2);M[i][6]??=+!(i%2)}
+ const bch=(v,g,n)=>{let r=v<<n;for(let i=20;i>=n;i--)if(r>>i&1)r^=g<<i-n;return v<<n|r},vi=bch(8,0x1f25,12);for(let i=0;i<18;i++){const v=vi>>i&1,a=Math.floor(i/3),z=N-11+i%3;M[a][z]=v;M[z][a]=v}
+ const fmt=(m,k)=>{const f=bch(1<<3|k,0x537,10)^0x5412;for(let i=0;i<15;i++){const v=f>>i&1;m[i<6?i:i<8?i+1:N-15+i][8]=v;m[8][i<8?N-1-i:i<9?7:14-i]=v}m[N-8][8]=1};fmt(M,0);
+ const Q=[(y,x)=>(y+x)%2,(y)=>y%2,(y,x)=>x%3,(y,x)=>(y+x)%3,(y,x)=>((y>>1)+Math.floor(x/3))%2,(y,x)=>y*x%2+y*x%3,(y,x)=>(y*x%2+y*x%3)%2,(y,x)=>((y+x)%2+y*x%3)%2];let best,bp=1e9;
+ for(let k=0;k<8;k++){const m=M.map(r=>[...r]);let n=0,up=true;for(let x=N-1;x>0;x-=2){if(x===6)x--;for(let i=0;i<N;i++){const y=up?N-1-i:i;for(const q of[x,x-1])if(M[y][q]===null)m[y][q]=(+s[n++]||0)^+!Q[k](y,q)}up=!up}fmt(m,k);
+  let p=0,dk=0;for(let y=0;y<N;y++)for(const g of[i=>m[y][i],i=>m[i][y]]){let c=0,l=-1;for(let i=0;i<=N;i++){const v=i<N?g(i):-2;if(v===l)c++;else{if(c>4)p+=c-2;c=1;l=v}}}for(let y=0;y<N;y++)for(let x=0;x<N;x++){dk+=m[y][x];if(y&&x&&m[y][x]===m[y-1][x]&&m[y][x]===m[y][x-1]&&m[y][x]===m[y-1][x-1])p+=3}p+=Math.floor(Math.abs(dk*20-N*N*10)/(N*N))*10;if(p<bp){bp=p;best=m}}
+ const v=document.createElement('canvas'),u=6;v.width=v.height=(N+8)*u;v.className='qr';const g=v.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,v.width,v.width);g.fillStyle='#000';best.forEach((r,y)=>r.forEach((c,x)=>c&&g.fillRect((x+4)*u,(y+4)*u,u,u)));return v}
 /* ---------- 이전 버전 자료 변환 ---------- */
 function migrate(o){const c=o['config/main']||{people:[]},L={models:[],staff:[],rides:[],cats:CATS.map(t=>({id:uid('c'),en:t})),jobNotes:c.jobNotes||[],snapNotes:c.snapNotes||[]},K={cards:[],moves:[]},days={};
  const all=Object.keys(o).filter(k=>k.startsWith('days/')).sort(),used={models:new Set(),staff:new Set()};
@@ -478,13 +563,14 @@ function setF(i,k,v){const[a,b]=k.split(':');if(b)(i[a]??={})[b]=v;else i[k]=v}
 const getF=(i,k)=>{const[a,b]=k.split(':');return b?i[a]?.[b]:i[k]};
 function toast(t,f){undo=f;$('toast').firstElementChild.textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,8000)}
 /* ---------- 명단·태그 편집 ---------- */
-const TAB={models:'모델',staff:'직원·진행자',cats:'카테고리',rides:'이동수단',airports:'입국 공항',drops:'출국 장소',cards:'법인카드',notes:'준비 문구',backup:'백업'};let dt='models';
+const TAB={models:'모델',staff:'직원·진행자',cats:'카테고리',rides:'이동수단',airports:'입국 공항',drops:'출국 장소',cards:'법인카드',notes:'준비 문구',...(WEB?{}:{share:'기기 공유'}),backup:'백업'};let dt='models';
 const COLS={models:[['name','태그명'],['floor','층']],staff:[['ko','한글 이름'],['en','영문 표시']],cats:[['en','카테고리']],rides:[['ko','직원용 표시'],['en','모델용 표시']],airports:[['ko','직원용 표시'],['en','모델용 표시']],drops:[['ko','직원용 표시'],['en','모델용 표시']]};
 const HINT={models:'적은 태그명 그대로 모든 공지에 나옵니다. 삭제해도 지난 일정의 이름은 남습니다. 같은 이름을 다시 추가하면 복구됩니다.',staff:'클라이언트처럼 모델에게 이름을 보이지 않을 사람은 영문 표시를 Client로 둡니다.',cats:'촬영과 캐스팅에서 함께 씁니다.',rides:'예: 직원용 1234, 모델용 Car',airports:'입국 일정에서 고르는 공항입니다.',drops:'출국 일정에서 고르는 장소입니다. 목록에 없는 곳은 일정에서 직접 입력할 수 있습니다.'};
 function dlg(t,foc){dt=t;$('dt').innerHTML=Object.entries(TAB).map(([k,v])=>`<button role="tab" data-dt="${k}" aria-selected="${k===dt}">${v}</button>`).join('');let h='';
  if(COLS[t]){h=`<p class="hint">${HINT[t]}</p>`+L[t].map((x,n)=>x.off?'':`<div class="pr dr ${t==='models'?'mo':''}" data-rid="${x.id}" style="--n:${COLS[t].length}"><button class="grip" data-grip="${x.id}" aria-label="순서 바꾸기: 끌거나 위아래 화살표 키" title="끌어서 순서 바꾸기">⠿</button>${COLS[t].map(([k,p])=>`<input id="l${n}-${k}" data-l="${n}" data-k="${k}" aria-label="${p}" placeholder="${p}" value="${esc(x[k])}">`).join('')}<button data-off="${n}">삭제</button></div>`).join('')+'<button data-ladd>+ 추가</button>'}
  else if(t==='cards'){const who=[...L.models,...L.staff].filter(x=>!x.off&&x.en!=='Client');h=`<p class="hint">카드 끝 4자리만 적습니다. 보유자는 ${esc(date)} 기준이며, 여기서 바꾸면 공지에 나오지 않는 정정으로 기록됩니다.</p>`+K.cards.map((c,n)=>{if(c.off)return'';const H=holder(c.id);return`<div class="pr dr" data-rid="${c.id}" style="--n:2"><button class="grip" data-grip="${c.id}" aria-label="순서 바꾸기: 끌거나 위아래 화살표 키" title="끌어서 순서 바꾸기">⠿</button><input id="k${n}" data-kno="${n}" aria-label="카드 끝 4자리" inputmode="numeric" maxlength="4" placeholder="끝 4자리" value="${esc(c.no)}"><select id="kh${n}" data-kh="${n}" aria-label="보유자"><option value="">보유자 없음</option>${(person(H)&&!who.some(x=>x.id===H)?[person(H),...who]:who).map(x=>`<option value="${x.id}" ${x.id===H?'selected':''}>${esc(nm(x,'ko'))}</option>`).join('')}</select><button data-koff="${n}">삭제</button></div>`}).join('')+'<button data-kadd>+ 카드 추가</button>'}
  else if(t==='notes')h=`<p class="hint">한 줄에 하나씩. **굵게**, !!빨강!!</p><label class="t">촬영<textarea id="n-job" data-n="jobNotes">${esc(L.jobNotes.join('\n'))}</textarea></label><label class="t">스냅촬영<textarea id="n-snap" data-n="snapNotes">${esc(L.snapNotes.join('\n'))}</textarea></label>`;
+ else if(t==='share')h=gTab();
  else h='<p class="hint">다른 기기로 옮기거나 보관할 때 씁니다. 불러오면 명단·태그·법인카드와 같은 날짜의 일정이 백업 내용으로 바뀝니다.</p><button id="bout">백업 저장</button> <button id="bin">백업 불러오기</button><input type="file" id="bfile" accept=".json" hidden><p id="bmsg" role="status"></p>';
  $('db').innerHTML=h;if(!$('dlg').open)$('dlg').showModal();if(foc)$(foc)?.focus()}
 /* 명단 순서 바꾸기: 손잡이를 끌거나 화살표 키 */
@@ -555,7 +641,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   $('msg').textContent=bad?`${F.length}장 중 ${ok}장을 저장했습니다.`+(bad==='declined'?' 나머지는 저장을 취소했습니다.':' 이 앱에서는 저장할 수 없습니다. 아래 이미지를 길게 눌러 저장하세요.'):!F.length?'저장할 항목이 없습니다.':got.join(', ')+'을 저장했습니다.'+(F.length>1&&!WEB?' 브라우저가 여러 파일 다운로드를 물으면 허용하세요.':'')}
  else if('give'in d){if(ready)give(ready)}
  else if(d.copy)copy(+d.copy)
- else if(b.id==='bout')backup();else if(b.id==='bin')$('bfile').click()});
+ else if(b.id==='bout')backup();else if(b.id==='bin')$('bfile').click();else if(/^g(join|paste|now|leave|copy|qr)$/.test(b.id))gClick(b.id)});
 /* 다른 곳을 누르면 펼친 태그를 닫는다 */
 document.addEventListener('click',e=>{if('done'in(e.target.dataset||{})&&pop){const[i,k]=pop;pop=null;editor();$(`p-${i}-${k}`)?.focus({preventScroll:true});return}if(!pop||!e.target.isConnected||e.target.closest('.pop,.add,[data-pop],[data-addmove],[data-add],dialog'))return;pop=null;document.querySelector('.pop')?.remove();document.querySelector('[data-pop][aria-expanded=true]')?.setAttribute('aria-expanded','false')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop&&!$('dlg').open){const[i,k]=pop;pop=null;editor();$(`p-${i}-${k}`)?.focus()}});
@@ -566,7 +652,7 @@ const step=n=>{const d=parse(date);d.setDate(d.getDate()+n);go(iso(d))};$('prev'
 function reread(){L=rd('lists')||L;oneName();K=rd('cards')||K;V={...V,...rd('view')};if(blank||!day.items.length){loadDay();startBlank()}else loadDay();editor()}
 addEventListener('storage',e=>{if(WEB||!e.key?.startsWith(P)||$('dlg').open||$('ed').contains(document.activeElement))return;reread()});
 function begin(d){boot();if(d?.date){date=d.date;loadDay();if(d.blank)startBlank()}else startBlank();say(blank?'새 창':'');editor()}
-if(!WEB){begin();navigator.storage?.persist?.().catch?.(()=>{});if(PHONE&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}else{const hot=window.claude?.hot;try{hot?.snapshot?.(()=>({date,blank}))}catch{}begin(hot?.data);try{hot?.ready?.(d=>{if(d?.date&&!lastIn)begin(d)})}catch{}
+if(!WEB){begin();gStart();navigator.storage?.persist?.().catch?.(()=>{});if(PHONE&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}else{const hot=window.claude?.hot;try{hot?.snapshot?.(()=>({date,blank}))}catch{}begin(hot?.data);try{hot?.ready?.(d=>{if(d?.date&&!lastIn)begin(d)})}catch{}
  connect();$('retry').onclick=()=>{let ok=0;try{real.setItem('sw3t','1');ok=1}catch{}if(ok||!dirty.size)location.reload();else net('이 앱에서는 새로 열면 입력이 사라집니다. 먼저 공지 이미지를 저장하세요.',0)};addEventListener('online',connect);document.addEventListener('visibilitychange',()=>document.hidden||connect())}
 }
 </script></body></html>
